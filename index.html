@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Padel Tournament</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0d2b18; color: #e8f5e9; min-height: 100vh; }
+
+        .header {
+            background: linear-gradient(135deg, #1b5e20, #2e7d32);
+            padding: 32px 20px;
+            text-align: center;
+            border-bottom: 3px solid #66bb6a;
+        }
+        .header h1 { font-size: 2.4em; color: #a5d6a7; letter-spacing: 3px; }
+        .header p { color: #c8e6c9; margin-top: 6px; font-size: 1em; opacity: 0.85; }
+
+        .container { max-width: 1020px; margin: 0 auto; padding: 24px 16px; }
+
+        .section {
+            background: #122318;
+            border-radius: 14px;
+            padding: 28px;
+            margin: 20px 0;
+            border: 1px solid #1e4d2b;
+        }
+        .section h2 {
+            color: #81c784;
+            font-size: 1.3em;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1e4d2b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ---- Teams ---- */
+        .teams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .team-input { display: flex; flex-direction: column; gap: 6px; }
+        .team-input label { color: #a5d6a7; font-size: 0.88em; font-weight: 600; letter-spacing: 0.5px; }
+        .team-input input {
+            background: #1a3d26;
+            border: 1.5px solid #2d6a3f;
+            color: #e8f5e9;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .team-input input:focus {
+            outline: none;
+            border-color: #66bb6a;
+            box-shadow: 0 0 0 3px rgba(102,187,106,0.18);
+        }
+
+        /* ---- Matches ---- */
+        .match-card {
+            background: #1a3626;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 14px 0;
+            border: 1px solid #1e4d2b;
+            transition: border-color 0.2s;
+        }
+        .match-card.complete { border-color: #388e3c; }
+
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .match-teams { display: flex; align-items: center; gap: 10px; font-size: 1.05em; font-weight: 700; }
+        .match-teams .vs { color: #66bb6a; font-size: 0.85em; font-weight: 400; }
+        .match-num { font-size: 0.78em; color: #4a7a57; background: #0d2b18; padding: 4px 10px; border-radius: 20px; }
+
+        .games-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+        .game-col {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 5px;
+        }
+        .game-col label {
+            font-size: 0.72em;
+            color: #66bb6a;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        /* ---- Game winner buttons ---- */
+        .game-btn {
+            width: 100%;
+            padding: 8px 4px;
+            border-radius: 7px;
+            border: 1.5px solid #1e4d2b;
+            background: #0d2b18;
+            color: #3d6b4f;
+            cursor: pointer;
+            font-size: 0.78em;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.15s;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .game-btn:hover { border-color: #4a7a57; color: #81c784; background: #122318; }
+        .game-btn.winner { background: #1a3d26; border-color: #66bb6a; color: #a5d6a7; }
+        .game-btn.loser { border-color: #0f2018; color: #1a3626; background: #091810; }
+        .game-btn.inactive { border-color: #0f2018; color: #1a3626; background: #091810; cursor: default; }
+
+        .match-result {
+            text-align: center;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.88em;
+            margin-top: 12px;
+            transition: all 0.3s;
+        }
+        .match-result.complete { background: rgba(76,175,80,0.15); color: #a5d6a7; border: 1px solid #388e3c; }
+        .match-result.progress { background: rgba(255,193,7,0.08); color: #ffd54f; border: 1px solid rgba(255,193,7,0.3); }
+        .match-result.empty { background: rgba(255,255,255,0.04); color: #4a7a57; border: 1px solid #1e4d2b; }
+
+        /* ---- Standings ---- */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 520px; }
+        thead th {
+            background: #1b5e20;
+            color: #c8e6c9;
+            padding: 12px 10px;
+            text-align: center;
+            font-size: 0.85em;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+        }
+        thead th:first-child, thead th:nth-child(2) { text-align: left; }
+        tbody td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid #1a3d26;
+            font-size: 0.95em;
+        }
+        tbody td:first-child, tbody td:nth-child(2) { text-align: left; }
+        tbody tr:hover td { background: rgba(255,255,255,0.025); }
+        tbody tr.qualifier td { background: rgba(76,175,80,0.06); }
+        tbody tr.qualifier td:nth-child(2) { border-left: 3px solid #4caf50; padding-left: 8px; }
+        .pos-cell { color: #ffd54f; font-weight: 700; }
+        .pts-cell { font-weight: 700; color: #a5d6a7; font-size: 1.05em; }
+        .diff-pos { color: #81c784; }
+        .diff-neg { color: #ef9a9a; }
+        .note { color: #4a7a57; font-size: 0.83em; margin-top: 12px; font-style: italic; }
+
+        /* ---- Finals ---- */
+        .finalist-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 26px;
+        }
+        .finalist-box {
+            background: #1a3626;
+            border: 2px solid #ffd54f;
+            border-radius: 12px;
+            padding: 16px 28px;
+            text-align: center;
+            min-width: 150px;
+            transition: all 0.3s;
+        }
+        .finalist-box.tbd { border-color: #1e4d2b; opacity: 0.6; }
+        .finalist-box .seed { font-size: 0.78em; color: #ffd54f; margin-bottom: 6px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+        .finalist-box.tbd .seed { color: #4a7a57; }
+        .finalist-box .fname { font-size: 1.25em; font-weight: 700; }
+        .finalist-box.tbd .fname { color: #4a7a57; }
+        .final-vs { font-size: 2em; color: #ffd54f; font-weight: 900; }
+
+        .final-card {
+            background: #1a3626;
+            border: 2px solid #ffd54f;
+            border-radius: 12px;
+            padding: 22px;
+        }
+        .final-card h3 { color: #ffd54f; text-align: center; margin-bottom: 16px; font-size: 1.1em; }
+        .final-teams-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 0 4px;
+        }
+        .final-teams-row span { color: #ffd54f; font-weight: 700; font-size: 0.95em; }
+        .final-games-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .champion-banner {
+            text-align: center;
+            padding: 28px;
+            background: linear-gradient(135deg, #1b5e20, #2e7d32, #1b5e20);
+            border-radius: 14px;
+            margin-top: 20px;
+            border: 2px solid #ffd54f;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255,213,79,0.3); }
+            to { box-shadow: 0 0 25px rgba(255,213,79,0.6); }
+        }
+        .champion-banner .trophy-icon { font-size: 3.5em; display: block; }
+        .champion-banner .champion-name { font-size: 2.2em; font-weight: 700; color: #ffd54f; margin: 10px 0 6px; }
+        .champion-banner .champion-sub { color: #c8e6c9; font-size: 1em; opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🎾 PADEL TOURNAMENT</h1>
+    <p>Round Robin Group Stage &nbsp;·&nbsp; Best of 5 Games &nbsp;·&nbsp; Top 2 Advance to Finals</p>
+</div>
+
+<div class="container">
+
+    <!-- TEAMS -->
+    <div class="section">
+        <h2>🏅 Teams</h2>
+        <div class="teams-grid">
+            <div class="team-input">
+                <label>Team 1</label>
+                <input type="text" id="team0" value="Team 1" oninput="updateAll()">
+            </div>
+            <div class="team-input">
+                <label>Team 2</label>
+                <input type="text" id="team1" value="Team 2" oninput="updateAll()">
+            </div>
+            <div class="team-input">
+                <label>Team 3</label>
+                <input type="text" id="team2" value="Team 3" oninput="updateAll()">
+            </div>
+            <div class="team-input">
+                <label>Team 4</label>
+                <input type="text" id="team3" value="Team 4" oninput="updateAll()">
+            </div>
+        </div>
+    </div>
+
+    <!-- MATCHES -->
+    <div class="section">
+        <h2>📋 Group Stage Matches</h2>
+        <p class="note">Click the winning team's button for each game. First to win 3 games wins the match. Click again to undo.</p>
+        <div id="matches-container"></div>
+    </div>
+
+    <!-- STANDINGS -->
+    <div class="section">
+        <h2>📊 Standings</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Team</th>
+                        <th>Played</th>
+                        <th>Won</th>
+                        <th>Lost</th>
+                        <th>GW</th>
+                        <th>GL</th>
+                        <th>Diff</th>
+                        <th>Pts</th>
+                    </tr>
+                </thead>
+                <tbody id="standings-body"></tbody>
+            </table>
+        </div>
+        <p class="note">🟢 Top 2 teams (highlighted) advance &nbsp;·&nbsp; GW = Games Won, GL = Games Lost &nbsp;·&nbsp; Tiebreaker: game difference, then games won</p>
+    </div>
+
+    <!-- FINALS -->
+    <div class="section">
+        <h2>🏆 Final</h2>
+
+        <div class="finalist-row">
+            <div class="finalist-box tbd" id="finalist-box-0">
+                <div class="seed">1st Place</div>
+                <div class="fname" id="finalist-name-0">TBD</div>
+            </div>
+            <div class="final-vs">VS</div>
+            <div class="finalist-box tbd" id="finalist-box-1">
+                <div class="seed">2nd Place</div>
+                <div class="fname" id="finalist-name-1">TBD</div>
+            </div>
+        </div>
+
+        <div class="final-card">
+            <h3>Final Match</h3>
+            <div class="final-teams-row">
+                <span id="final-label-t1">TBD</span>
+                <span id="final-label-t2">TBD</span>
+            </div>
+            <div class="final-games-row" id="final-games-row"></div>
+            <div class="match-result empty" id="final-result" style="margin-top:14px">Complete the group stage to unlock the final</div>
+        </div>
+
+        <div id="champion-display"></div>
+    </div>
+
+</div>
+
+<script>
+    const MATCH_DEFS = [
+        [0, 1], [0, 2], [0, 3],
+        [1, 2], [1, 3],
+        [2, 3]
+    ];
+
+    // null | 'a' | 'b' for each of the 5 games in each match
+    const matchResults = Array(6).fill(null).map(() => Array(5).fill(null));
+    const finalGameResults = Array(5).fill(null);
+
+    function getTeams() {
+        return [0,1,2,3].map(i => document.getElementById(`team${i}`).value.trim() || `Team ${i+1}`);
+    }
+
+    // ---- Build DOM (once on init) ----
+
+    function buildMatches() {
+        const container = document.getElementById('matches-container');
+        MATCH_DEFS.forEach(([a, b], i) => {
+            const card = document.createElement('div');
+            card.className = 'match-card';
+            card.id = `match-card-${i}`;
+            card.innerHTML = `
+                <div class="match-header">
+                    <div class="match-teams">
+                        <span id="mt-${i}-a"></span>
+                        <span class="vs">vs</span>
+                        <span id="mt-${i}-b"></span>
+                    </div>
+                    <span class="match-num">Match ${i + 1}</span>
+                </div>
+                <div class="games-row">
+                    ${[0,1,2,3,4].map(g => `
+                    <div class="game-col">
+                        <label>Game ${g+1}</label>
+                        <button class="game-btn" id="m${i}g${g}a" onclick="toggleGame(${i},${g},'a')"></button>
+                        <button class="game-btn" id="m${i}g${g}b" onclick="toggleGame(${i},${g},'b')"></button>
+                    </div>`).join('')}
+                </div>
+                <div class="match-result empty" id="match-result-${i}">Click a team button to record who won each game</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function buildFinalInputs() {
+        const row = document.getElementById('final-games-row');
+        row.innerHTML = [0,1,2,3,4].map(g => `
+            <div class="game-col">
+                <label>Game ${g+1}</label>
+                <button class="game-btn" id="fg${g}a" onclick="toggleFinalGame(${g},'a')"></button>
+                <button class="game-btn" id="fg${g}b" onclick="toggleFinalGame(${g},'b')"></button>
+            </div>`).join('');
+    }
+
+    // ---- Toggle handlers ----
+
+    function toggleGame(matchIdx, gameIdx, team) {
+        // clicking the already-selected team deselects (undo)
+        matchResults[matchIdx][gameIdx] = matchResults[matchIdx][gameIdx] === team ? null : team;
+        updateAll();
+    }
+
+    function toggleFinalGame(gameIdx, team) {
+        finalGameResults[gameIdx] = finalGameResults[gameIdx] === team ? null : team;
+        refreshFinalButtons();
+        updateFinalResult();
+    }
+
+    // ---- Button refresh ----
+
+    function refreshMatchButtons(matchIdx) {
+        const teams = getTeams();
+        const [ta, tb] = MATCH_DEFS[matchIdx];
+        let aWins = 0, bWins = 0;
+
+        for (let g = 0; g < 5; g++) {
+            const btnA = document.getElementById(`m${matchIdx}g${g}a`);
+            const btnB = document.getElementById(`m${matchIdx}g${g}b`);
+            btnA.textContent = teams[ta];
+            btnB.textContent = teams[tb];
+
+            const matchAlreadyOver = aWins === 3 || bWins === 3;
+            const winner = matchResults[matchIdx][g];
+
+            if (matchAlreadyOver) {
+                btnA.className = 'game-btn inactive';
+                btnB.className = 'game-btn inactive';
+            } else if (winner === 'a') {
+                btnA.className = 'game-btn winner';
+                btnB.className = 'game-btn loser';
+                aWins++;
+            } else if (winner === 'b') {
+                btnA.className = 'game-btn loser';
+                btnB.className = 'game-btn winner';
+                bWins++;
+            } else {
+                btnA.className = 'game-btn';
+                btnB.className = 'game-btn';
+            }
+        }
+    }
+
+    function refreshFinalButtons() {
+        const standings = computeStandings();
+        const nameA = standings[0] && standings[0].played > 0 ? standings[0].name : 'TBD';
+        const nameB = standings[1] && standings[1].played > 0 ? standings[1].name : 'TBD';
+        let aWins = 0, bWins = 0;
+
+        for (let g = 0; g < 5; g++) {
+            const btnA = document.getElementById(`fg${g}a`);
+            const btnB = document.getElementById(`fg${g}b`);
+            if (!btnA) continue;
+            btnA.textContent = nameA;
+            btnB.textContent = nameB;
+
+            const matchAlreadyOver = aWins === 3 || bWins === 3;
+            const winner = finalGameResults[g];
+
+            if (matchAlreadyOver) {
+                btnA.className = 'game-btn inactive';
+                btnB.className = 'game-btn inactive';
+            } else if (winner === 'a') {
+                btnA.className = 'game-btn winner';
+                btnB.className = 'game-btn loser';
+                aWins++;
+            } else if (winner === 'b') {
+                btnA.className = 'game-btn loser';
+                btnB.className = 'game-btn winner';
+                bWins++;
+            } else {
+                btnA.className = 'game-btn';
+                btnB.className = 'game-btn';
+            }
+        }
+    }
+
+    // ---- Result parsing ----
+
+    function parseMatchResult(matchIdx) {
+        const games = matchResults[matchIdx];
+        let aGames = 0, bGames = 0, hasData = false;
+        for (let g = 0; g < 5; g++) {
+            if (games[g] === null) continue;
+            hasData = true;
+            if (games[g] === 'a') aGames++;
+            else bGames++;
+            if (aGames === 3 || bGames === 3) break;
+        }
+        return { aGames, bGames, complete: aGames === 3 || bGames === 3, hasData };
+    }
+
+    function parseFinalResult() {
+        let aGames = 0, bGames = 0, hasData = false;
+        for (let g = 0; g < 5; g++) {
+            if (finalGameResults[g] === null) continue;
+            hasData = true;
+            if (finalGameResults[g] === 'a') aGames++;
+            else bGames++;
+            if (aGames === 3 || bGames === 3) break;
+        }
+        return { aGames, bGames, complete: aGames === 3 || bGames === 3, hasData };
+    }
+
+    // ---- Standings ----
+
+    function computeStandings() {
+        const teams = getTeams();
+        const stats = teams.map((name, i) => ({
+            name, idx: i,
+            played: 0, wins: 0, losses: 0,
+            gw: 0, gl: 0, points: 0
+        }));
+
+        MATCH_DEFS.forEach(([a, b], i) => {
+            const r = parseMatchResult(i);
+            if (!r.complete) return;
+            stats[a].played++;
+            stats[b].played++;
+            stats[a].gw += r.aGames;
+            stats[a].gl += r.bGames;
+            stats[b].gw += r.bGames;
+            stats[b].gl += r.aGames;
+            if (r.aGames > r.bGames) {
+                stats[a].wins++;  stats[a].points += 2;
+                stats[b].losses++;
+            } else {
+                stats[b].wins++;  stats[b].points += 2;
+                stats[a].losses++;
+            }
+        });
+
+        stats.sort((x, y) => {
+            if (y.points !== x.points) return y.points - x.points;
+            const dX = x.gw - x.gl, dY = y.gw - y.gl;
+            if (dY !== dX) return dY - dX;
+            return y.gw - x.gw;
+        });
+
+        return stats;
+    }
+
+    // ---- Update functions ----
+
+    function updateMatchDisplays() {
+        const teams = getTeams();
+        MATCH_DEFS.forEach(([a, b], i) => {
+            document.getElementById(`mt-${i}-a`).textContent = teams[a];
+            document.getElementById(`mt-${i}-b`).textContent = teams[b];
+            refreshMatchButtons(i);
+
+            const r = parseMatchResult(i);
+            const resEl = document.getElementById(`match-result-${i}`);
+            const card = document.getElementById(`match-card-${i}`);
+
+            if (!r.hasData) {
+                resEl.className = 'match-result empty';
+                resEl.textContent = 'Click a team button to record who won each game';
+                card.classList.remove('complete');
+            } else if (r.complete) {
+                const winner = r.aGames > r.bGames ? teams[a] : teams[b];
+                resEl.className = 'match-result complete';
+                resEl.textContent = `✅ ${winner} wins  (${r.aGames}–${r.bGames} games)`;
+                card.classList.add('complete');
+            } else {
+                resEl.className = 'match-result progress';
+                resEl.textContent = `In progress: ${r.aGames}–${r.bGames} games`;
+                card.classList.remove('complete');
+            }
+        });
+    }
+
+    function updateStandings() {
+        const standings = computeStandings();
+        const tbody = document.getElementById('standings-body');
+        const medals = ['🥇', '🥈', '🥉', ''];
+
+        tbody.innerHTML = standings.map((s, i) => {
+            const diff = s.gw - s.gl;
+            const diffStr = diff === 0 ? '0' : diff > 0 ? `+${diff}` : `${diff}`;
+            const diffClass = diff > 0 ? 'diff-pos' : diff < 0 ? 'diff-neg' : '';
+            return `<tr class="${i < 2 ? 'qualifier' : ''}">
+                <td class="pos-cell">${i + 1}</td>
+                <td>${medals[i]} ${s.name}</td>
+                <td>${s.played}</td>
+                <td>${s.wins}</td>
+                <td>${s.losses}</td>
+                <td>${s.gw}</td>
+                <td>${s.gl}</td>
+                <td class="${diffClass}">${s.played > 0 ? diffStr : '–'}</td>
+                <td class="pts-cell">${s.points}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function updateFinalistCards() {
+        const standings = computeStandings();
+        [0, 1].forEach(i => {
+            const box = document.getElementById(`finalist-box-${i}`);
+            const nameEl = document.getElementById(`finalist-name-${i}`);
+            const label = document.getElementById(`final-label-t${i === 0 ? '1' : '2'}`);
+            if (standings[i] && standings[i].played > 0) {
+                nameEl.textContent = standings[i].name;
+                box.classList.remove('tbd');
+                if (label) label.textContent = standings[i].name;
+            } else {
+                nameEl.textContent = 'TBD';
+                box.classList.add('tbd');
+                if (label) label.textContent = 'TBD';
+            }
+        });
+    }
+
+    function updateFinalResult() {
+        const standings = computeStandings();
+        const f0 = standings[0];
+        const f1 = standings[1];
+        const r = parseFinalResult();
+        const resEl = document.getElementById('final-result');
+        const champEl = document.getElementById('champion-display');
+        const bothQualified = f0 && f0.played > 0 && f1 && f1.played > 0;
+
+        if (!bothQualified) {
+            resEl.className = 'match-result empty';
+            resEl.textContent = 'Complete the group stage to unlock the final';
+            champEl.innerHTML = '';
+            return;
+        }
+
+        refreshFinalButtons();
+
+        if (!r.hasData) {
+            resEl.className = 'match-result empty';
+            resEl.textContent = 'Click a team button to record who won each game';
+            champEl.innerHTML = '';
+        } else if (r.complete) {
+            const winner = r.aGames > r.bGames ? f0 : f1;
+            resEl.className = 'match-result complete';
+            resEl.textContent = `🏆 ${winner.name} wins the final! (${r.aGames}–${r.bGames} games)`;
+            champEl.innerHTML = `
+                <div class="champion-banner">
+                    <span class="trophy-icon">🏆</span>
+                    <div class="champion-name">${winner.name}</div>
+                    <div class="champion-sub">Padel Tournament Champion</div>
+                </div>`;
+        } else {
+            resEl.className = 'match-result progress';
+            resEl.textContent = `Final in progress: ${r.aGames}–${r.bGames} games`;
+            champEl.innerHTML = '';
+        }
+    }
+
+    function updateAll() {
+        updateMatchDisplays();
+        updateStandings();
+        updateFinalistCards();
+        updateFinalResult();
+    }
+
+    // ---- Init ----
+    buildMatches();
+    buildFinalInputs();
+    updateAll();
+</script>
+</body>
+</html>
